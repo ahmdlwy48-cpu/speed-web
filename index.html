@@ -6,6 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>SPEED MASTER PRO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0d141b">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d5dce3;--go:#0a7d55;--red:#d0202e;color-scheme:light dark}
@@ -44,12 +47,15 @@ select,input[type=text]{flex:1;min-width:0}
 #ask{z-index:2000}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);inset-inline:10px;z-index:3000;color:#fff;border-radius:16px;padding:18px;text-align:center;font-size:22px;font-weight:700;border:3px solid #fff}
 .dot{width:18px;height:18px;border-radius:50%;flex:none}
+#mapbox.full{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+#mapbox.full #map{flex:1;height:auto;min-height:0}
+#mapbox>button{width:100%}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
 <div id="toast" role="alert" hidden></div>
-<div style="color:var(--mute);font-size:12px;text-align:center">النسخة 5</div>
+<div style="color:var(--mute);font-size:12px;text-align:center">النسخة 6</div>
 <div class="top"><span id="status">اضغط ابدأ</span><button id="mirror">عرض على الزجاج</button></div>
 <div id="dash"><div id="speed">0</div><div style="color:var(--mute)">كم/س</div></div>
 <div class="limit"><button id="minus" aria-label="أنقص الحد">−</button><input class="sign" id="sign" type="number" inputmode="numeric" min="1" max="300" aria-label="حد السرعة"><button id="plus" aria-label="زد الحد">+</button></div>
@@ -61,8 +67,11 @@ select,input[type=text]{flex:1;min-width:0}
 <div class="row"><input type="text" id="q" placeholder="ابحث عن حي أو شارع أو معلم"><button id="find" style="flex:0">بحث</button></div>
 <div id="results"></div>
 <div class="row" style="margin-top:10px"><button id="mme" style="background:#1a73e8;color:#fff;border:0;font-weight:700">📍 حدد موقعي</button></div>
+<div id="mapbox">
+<button id="full">⛶ خريطة بملء الشاشة</button>
 <div id="map"></div>
 <div class="row" id="routes"></div>
+</div>
 <p id="hint">اضغط على الخريطة لتحديد نقطة البداية</p>
 <label>الاسم <input type="text" id="mname" placeholder="اسم الطريق أو الموقع"></label>
 <label>حد السرعة <input type="text" inputmode="numeric" id="mlimit" placeholder="مثال 100"></label>
@@ -97,6 +106,7 @@ select,input[type=text]{flex:1;min-width:0}
 <div id="ask" hidden><p id="askText"></p><div class="row"><button id="yes">موافقة وتطبيق</button><button id="no">رفض</button><button id="later">تجاهل مؤقتاً</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const S=Object.assign({limit:120,sound:'beep',volume:1,useSound:true,useVoice:false,useVibe:true,useFlash:true,phrase:'انتبه، تجاوزت حد السرعة',repeat:'5',margin:'0'},load());
@@ -363,7 +373,7 @@ function locate(select){
 }
 $('mme').onclick=()=>locate(true);
 if(window.L){
-  map=L.map('map').setView([24.71,46.68],11);
+  map=L.map('map',L.Map.prototype.setBearing?{rotate:true,touchRotate:true,rotateControl:{closeOnZeroBearing:false}}:{}).setView([24.71,46.68],11);
   const tile=(u,a)=>L.tileLayer(u,{maxZoom:19,crossOrigin:true,attribution:a});
   const layers={'عربية':tile('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'),
     'واضحة':tile('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png','© OpenStreetMap © CARTO'),
@@ -375,6 +385,11 @@ if(window.L){
   map.on('click',choose);drawMap();locate(false);
 }else $('hint').textContent='الخريطة تحتاج إنترنت';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
+$('full').onclick=()=>{
+  const on=$('mapbox').classList.toggle('full');document.body.style.overflow=on?'hidden':'';
+  $('full').textContent=on?'✕ رجوع':'⛶ خريطة بملء الشاشة';
+  setTimeout(()=>map?.invalidateSize(),100);
+};
 if(!S.v2){S.v2=1;S.mode=$('mode').value='auto';save()}
 </script>
 </body>
